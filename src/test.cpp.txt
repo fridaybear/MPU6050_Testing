@@ -1,0 +1,111 @@
+
+#include <Arduino.h>
+
+const int led3 = 15;
+const int led2 = 16;
+const int led1 = 18;
+
+const int R = 25;
+const int G = 26;
+const int B = 27;
+
+const int tiltSens = 33;
+int noTilts = 0;
+int specialTilts = 0;
+
+unsigned long previousMillisOL = 0;
+unsigned long previousCOT = 0;
+
+
+bool colourCngd = false;
+bool tonePlayed = false;
+
+const int leds[] = {led3,led2,led1};
+
+const int lightupInterval = 1000;
+
+const int speaker = 17;
+const int button = 13;
+const int button2 = 32;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(led1,OUTPUT);
+  pinMode(led2,OUTPUT);
+  pinMode(led3,OUTPUT);
+
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  pinMode(B, OUTPUT);
+
+  pinMode(speaker,OUTPUT);
+
+  pinMode(tiltSens,INPUT_PULLUP);
+  pinMode(button,INPUT_PULLUP);
+  pinMode(button2,INPUT_PULLUP);
+
+  ledcSetup(0,5000,8);
+  ledcSetup(1,5000,8);
+  ledcSetup(2,5000,8);
+
+  ledcAttachPin(R,0);
+  ledcAttachPin(G,1);
+  ledcAttachPin(B,2);
+}
+
+void loop() {
+  unsigned long currentMilisOL = millis();
+
+  if (digitalRead(tiltSens) == HIGH ) {
+    previousMillisOL = currentMilisOL;
+
+    ledcWrite(0,128);
+    ledcWrite(1, 0); colourCngd = false;
+
+    noTilts++;
+    if (currentMilisOL - previousCOT <= 150 && currentMilisOL - previousCOT >= 2){
+      specialTilts++;
+    }
+
+    previousCOT = currentMilisOL;
+
+  } else if (digitalRead(tiltSens) == LOW) {
+    ledcWrite(1,128);
+    ledcWrite(0, 0); colourCngd = true;
+
+    if (noTilts % 4 == 1){
+      noTilts = 0;
+      if (specialTilts == 4){
+        tone(speaker,1000,100);
+        delay(110);
+      }
+      specialTilts = 0;
+    }
+  }
+
+  if (digitalRead(button) == LOW && digitalRead(button2) == LOW){
+    tonePlayed = false;
+    unsigned long previousMillis = millis();
+
+    while (digitalRead(button) == LOW && digitalRead(button2) == LOW){
+      unsigned long currentMillis = millis();
+      if(currentMillis - previousMillis >= lightupInterval * 3){
+        digitalWrite(led1,HIGH);
+        if (!tonePlayed){
+          tone(speaker,500,1000); tonePlayed = true;
+        }
+      } else if(currentMillis - previousMillis >= lightupInterval * 2){
+        digitalWrite(led2,HIGH);
+      } else if(currentMillis - previousMillis >= lightupInterval){
+        digitalWrite(led3,HIGH);
+      }
+    }
+
+  } else {
+    const int ledCount = sizeof(leds) / sizeof(leds[0]);
+
+    for (int i=0;i<ledCount;i++){
+      digitalWrite(leds[i],HIGH);
+    }
+  }
+}

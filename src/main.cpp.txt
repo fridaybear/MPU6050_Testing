@@ -1,0 +1,45 @@
+#include <Arduino.h>
+
+const int led1 = 2;
+const int led2 = 4;
+const int led3 = 16;
+
+bool tonePlayed = false;
+
+const int leds[] = {led1,led2,led3};
+
+const int lightupInterval = 1000;
+unsigned long previousmillis = 0;
+
+const int speaker = 17;
+const int button = 13;
+const int button2 = 12;
+
+bool ison = false;
+
+void setup(){
+  pinMode(led1,OUTPUT);
+  pinMode(led2,OUTPUT);
+  pinMode(led3,OUTPUT);
+
+  pinMode(button,INPUT_PULLUP);
+  pinMode(button2,INPUT_PULLUP);
+
+}
+
+void loop(){
+
+  unsigned long currentMillis = millis();
+
+  unsigned long timeElapsed = currentMillis - previousmillis;
+
+  if (digitalRead(button) == LOW || digitalRead(button2) == LOW && ison == false && timeElapsed > 200){
+    previousmillis = currentMillis;
+    digitalWrite(led1,HIGH);
+    ison = true;
+  } else if (digitalRead(button) == LOW || digitalRead(button2) == LOW && ison == true && timeElapsed > 200){
+    previousmillis = currentMillis;
+    digitalWrite(led1,LOW);
+    ison = false;
+  }
+}
